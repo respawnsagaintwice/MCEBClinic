@@ -3,6 +3,9 @@ import QRCode from "qrcode";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { api } from "./api";
 import RxPad from "./components/RxPad";
+import RateEditor from "./components/RateEditor";
+import BillsList from "./components/BillsList";
+import PatientsRightsCharter from "./components/PatientsRightsCharter";
 
 const LANGS = [
   { key: "en", label: "English" },
@@ -342,6 +345,9 @@ export default function App() {
               Email 9 PM Digest Now (Test)
             </button>
           </div>
+
+          <BillsList pin={pin} bills={state.billsToday} onStatus={setStatus} />
+          <RateEditor pin={pin} rates={state.rates} onSaved={refresh} onStatus={setStatus} />
         </>
       )}
 
@@ -377,6 +383,12 @@ export default function App() {
           </tbody>
         </table>
       </div>
+
+      <PatientsRightsCharter
+        clinicMeta={state.meta}
+        lang={lang}
+        isPrintActive={printTarget === "rates"}
+      />
     </div>
   );
 }

@@ -28,5 +28,7 @@ export const api = {
   getViewUrl: (pin, fileKey) =>
     req("/consent/view-url", { method: "POST", pin, body: { clinicId: "demo", fileKey } }),
   sendDigest: (pin) =>
-    req("/digest/send", { method: "POST", pin, body: { clinicId: "demo" } })
+    req("/digest/send", { method: "POST", pin, body: { clinicId: "demo" } }),
+  upsertRate: (pin, payload) =>
+    req("/rates", { method: "POST", pin, body: { clinicId: "demo", ...payload } })
 };
