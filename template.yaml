@@ -1,0 +1,117 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Clinic Ready MH - Stage 2 Live Prototype (ap-south-1)
+
+Parameters:
+  DemoPin:
+    Type: String
+    Default: "2026"
+    Description: Receptionist demo PIN (change before sharing publicly)
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Timeout: 10
+    MemorySize: 256
+    Environment:
+      Variables:
+        TABLE_NAME: !Ref ClinicTable
+        CONSENT_BUCKET: !Ref ConsentBucket
+        DEMO_PIN: !Ref DemoPin
+
+Resources:
+  ClinicHttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - "*"
+        AllowMethods:
+          - GET
+          - POST
+          - PATCH
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+          - x-clinic-pin
+
+  ClinicTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: pk
+          AttributeType: S
+        - AttributeName: sk
+          AttributeType: S
+      KeySchema:
+        - AttributeName: pk
+          KeyType: HASH
+        - AttributeName: sk
+          KeyType: RANGE
+
+  ConsentBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      CorsConfiguration:
+        CorsRules:
+          - AllowedOrigins: ["*"]
+            AllowedMethods: [PUT, GET]
+            AllowedHeaders: ["*"]
+            MaxAge: 3000
+
+  ClinicApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: src/handler.handler
+      Policies:
+        - DynamoDBCrudPolicy:
+            TableName: !Ref ClinicTable
+        - S3CrudPolicy:
+            BucketName: !Ref ConsentBucket
+      Events:
+        GetState:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /state, Method: GET }
+        TokenNext:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /token/next, Method: POST }
+        TokenIssue:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /token/issue, Method: POST }
+        TokenReset:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /token/reset, Method: POST }
+        UpsertRate:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /rates, Method: POST }
+        UpdateBanner:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /banner, Method: PATCH }
+        CreateBill:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /bills, Method: POST }
+        ConsentUploadUrl:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /consent/upload-url, Method: POST }
+        ConsentViewUrl:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /consent/view-url, Method: POST }
+
+Outputs:
+  ApiUrl:
+    Description: Base URL for frontend VITE_API_URL
+    Value: !Sub "https://${ClinicHttpApi}.execute-api.${AWS::Region}.amazonaws.com"
+  ConsentBucketName:
+    Description: Private S3 bucket for signed consent PDFs
+    Value: !Ref ConsentBucket
