@@ -26,5 +26,7 @@ export const api = {
   getUploadUrl: (pin) =>
     req("/consent/upload-url", { method: "POST", pin, body: { clinicId: "demo" } }),
   getViewUrl: (pin, fileKey) =>
-    req("/consent/view-url", { method: "POST", pin, body: { clinicId: "demo", fileKey } })
+    req("/consent/view-url", { method: "POST", pin, body: { clinicId: "demo", fileKey } }),
+  sendDigest: (pin) =>
+    req("/digest/send", { method: "POST", pin, body: { clinicId: "demo" } })
 };

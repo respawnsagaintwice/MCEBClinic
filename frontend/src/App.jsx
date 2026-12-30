@@ -329,6 +329,18 @@ export default function App() {
               <span>UPI: <strong>₹{state.tally.upi}</strong></span>
               <span>Total: <strong>₹{state.tally.total}</strong></span>
             </div>
+            <button
+              className="btn btn-outline"
+              style={{ marginTop: 10 }}
+              onClick={() =>
+                api
+                  .sendDigest(pin)
+                  .then((d) => setStatus(`Digest emailed! Total: ₹${d.digest.total} (${d.digest.billsCount} bills)`))
+                  .catch((e) => setStatus(e.message))
+              }
+            >
+              Email 9 PM Digest Now (Test)
+            </button>
           </div>
         </>
       )}

@@ -2,6 +2,7 @@ import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { DynamoDBDocumentClient, QueryCommand, PutCommand, UpdateCommand } from "@aws-sdk/lib-dynamodb";
 import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { sendDailyDigest } from "./digest.mjs";
 
 const ddb = DynamoDBDocumentClient.from(new DynamoDBClient({}));
 const s3 = new S3Client({});
@@ -200,6 +201,12 @@ export const handler = async (event) => {
       }
       const viewUrl = await getSignedUrl(s3, new GetObjectCommand({ Bucket: BUCKET, Key: fileKey }), { expiresIn: 900 });
       return json(200, { viewUrl });
+    }
+
+    if (method === "POST" && path === "/digest/send") {
+      const result = await sendDailyDigest(clinicId);
+      if (!result.sent) return json(400, { error: result.reason });
+      return json(200, { digest: result });
     }
 
     return json(404, { error: "Route not found", method, path });

@@ -7,6 +7,18 @@ Parameters:
     Type: String
     Default: "2026"
     Description: Receptionist demo PIN (change before sharing publicly)
+  DigestFromEmail:
+    Type: String
+    Default: ""
+    Description: SES-verified sender email address
+  DigestToEmail:
+    Type: String
+    Default: ""
+    Description: SES-verified owner recipient email address
+  DefaultClinicId:
+    Type: String
+    Default: "demo"
+    Description: Clinic ID used by the scheduled 9 PM IST digest
 
 Globals:
   Function:
@@ -18,6 +30,9 @@ Globals:
         TABLE_NAME: !Ref ClinicTable
         CONSENT_BUCKET: !Ref ConsentBucket
         DEMO_PIN: !Ref DemoPin
+        DIGEST_FROM_EMAIL: !Ref DigestFromEmail
+        DIGEST_TO_EMAIL: !Ref DigestToEmail
+        DEFAULT_CLINIC_ID: !Ref DefaultClinicId
 
 Resources:
   ClinicHttpApi:
@@ -79,6 +94,11 @@ Resources:
             TableName: !Ref ClinicTable
         - S3CrudPolicy:
             BucketName: !Ref ConsentBucket
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ses:SendEmail
+              Resource: "*"
       Events:
         GetState:
           Type: HttpApi
@@ -107,6 +127,32 @@ Resources:
         ConsentViewUrl:
           Type: HttpApi
           Properties: { ApiId: !Ref ClinicHttpApi, Path: /consent/view-url, Method: POST }
+        SendDigestNow:
+          Type: HttpApi
+          Properties: { ApiId: !Ref ClinicHttpApi, Path: /digest/send, Method: POST }
+
+  DailyDigestFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: backend/
+      Handler: src/digestHandler.handler
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref ClinicTable
+        - Statement:
+            - Effect: Allow
+              Action:
+                - ses:SendEmail
+              Resource: "*"
+      Events:
+        DailyOwnerDigest:
+          Type: ScheduleV2
+          Properties:
+            Description: "Send 9 PM IST clinic summary email"
+            ScheduleExpression: "cron(0 21 * * ? *)"
+            ScheduleExpressionTimezone: "Asia/Kolkata"
+            FlexibleTimeWindow:
+              Mode: "OFF"
 
 Outputs:
   ApiUrl:
@@ -115,3 +161,6 @@ Outputs:
   ConsentBucketName:
     Description: Private S3 bucket for signed consent PDFs
     Value: !Ref ConsentBucket
+  DailyDigestFunctionName:
+    Description: Scheduled 9 PM IST digest Lambda name
+    Value: !Ref DailyDigestFunction
