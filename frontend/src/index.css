@@ -37,3 +37,42 @@ input, textarea {
   body { background: #fff; }
   .card { box-shadow: none; border: 1px solid #000; }
 }
+
+.rx-row {
+  border: 1px solid #d9e4e0;
+  border-radius: 10px;
+  padding: 10px;
+  margin-bottom: 8px;
+  background: #f9fcfb;
+}
+.slot-btn {
+  border: 1px solid #bfd3cc;
+  background: #fff;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.slot-btn.active {
+  background: #0f6e5c;
+  color: #fff;
+  border-color: #0f6e5c;
+}
+.rx-select {
+  padding: 6px 8px;
+  border-radius: 8px;
+  border: 1px solid #cbd7d2;
+  font: inherit;
+  font-size: 13px;
+}
+.rx-days {
+  width: 62px !important;
+  margin-bottom: 0 !important;
+  padding: 6px 8px !important;
+}
+.rx-slip {
+  border: 1px solid #b6ccc5;
+  border-radius: 10px;
+  padding: 14px;
+  background: #fff;
+}

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { api } from "./api";
+import RxPad from "./components/RxPad";
 
 const LANGS = [
   { key: "en", label: "English" },
@@ -24,6 +25,11 @@ export default function App() {
   const [patientQr, setPatientQr] = useState("");
   const [consentKey, setConsentKey] = useState("");
   const [hasSig, setHasSig] = useState(false);
+  const [printTarget, setPrintTarget] = useState("rates");
+  const triggerPrint = (target) => {
+    setPrintTarget(target);
+    setTimeout(() => window.print(), 60);
+  };
 
   const canvasRef = useRef(null);
   const drawingRef = useRef(false);
@@ -189,7 +195,7 @@ export default function App() {
       )}
 
       {/* LIVE OPD TOKEN BOARD */}
-      <div className="card">
+      <div className="card no-print">
         <div className="grid-2" style={{ alignItems: "center" }}>
           <div>
             <div style={{ fontSize: 12, textTransform: "uppercase", color: "#4e6b64" }}>Now Serving Token</div>
@@ -305,6 +311,16 @@ export default function App() {
             </div>
           </div>
 
+          <RxPad
+            clinicMeta={state.meta}
+            patientName={patientName}
+            phone={phone}
+            lang={lang}
+            isPrintActive={printTarget === "rx"}
+            onPrintRx={() => triggerPrint("rx")}
+            onStatus={setStatus}
+          />
+
           <div className="card no-print">
             <h3 style={{ marginTop: 0 }}>Today’s End-of-Day Tally ({state.today})</h3>
             <div style={{ display: "flex", gap: 18, flexWrap: "wrap", fontSize: 16 }}>
@@ -318,7 +334,7 @@ export default function App() {
       )}
 
       {/* TRILINGUAL RATE BOARD + PRINTABLE POSTER */}
-      <div className="card">
+      <div className={`card ${printTarget !== "rates" ? "no-print" : ""}`}>
         <div className="topbar">
           <div>
             <h3 style={{ margin: 0 }}>Standard Rate Card (Marathi / Hindi / English)</h3>
@@ -330,7 +346,7 @@ export default function App() {
                 {l.label}
               </button>
             ))}
-            <button className="btn btn-outline" onClick={() => window.print()}>Print Poster</button>
+            <button className="btn btn-outline" onClick={() => triggerPrint("rates")}>Print Poster</button>
           </div>
         </div>
         <table style={{ marginTop: 10 }}>
